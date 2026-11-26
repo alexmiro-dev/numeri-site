@@ -34,6 +34,7 @@ def conv(md, title, lang, upd):
     for l in md.split('\n'):
         if l.startswith('### '): fp(); fl(); out.append('<h2>' + inline(l[4:]) + '</h2>')
         elif l.startswith('- '): fp(); li.append([l[2:]])
+        elif re.match(r'\d+\. ', l): fp(); fl(); para.append(l.strip()); fp()
         elif l.startswith('  ') and li: li[-1].append(l.strip())
         elif not l.strip(): fp(); fl()
         elif l.startswith(('Última a', 'Last updated')): fp(); fl()
@@ -46,3 +47,19 @@ def conv(md, title, lang, upd):
 open('public/index.html', 'w', encoding='utf8').write(conv(pt, 'Política de privacidade do Numeri', 'pt-BR', f'Última atualização: {date}'))
 open('public/es.html', 'w', encoding='utf8').write(conv(es, 'Política de privacidad de Numeri', 'es', f'Última actualización: {date}'))
 open('public/en.html', 'w', encoding='utf8').write(conv(en, 'Numeri privacy policy', 'en', f'Last updated: {date}'))
+
+# Página de exclusão de conta (exigida pela Play): os três idiomas na mesma página, âncoras #pt, #es, #en.
+DEL = SRC.replace('politica-de-privacidade.md', 'apagar-conta.md')
+d = open(DEL, encoding='utf8').read()
+ddate = re.search(r'Última atualização: (.*)', d).group(1)
+parts = [('pt', 'Português', d.split('## Português')[1].split('\n---\n')[0]),
+         ('es', 'Español', d.split('## Español')[1].split('\n---\n')[0]),
+         ('en', 'English', d.split('## English')[1])]
+nav = ' · '.join(f'<a href="#{k}">{n}</a>' for k, n, _ in parts)
+body = ''.join(f'<section id="{k}" lang="{k}">' + conv(md, '', k, '').split('<body><h1></h1><p class="d"></p>')[1].split('<p><a href="./">')[0] + '</section>' for k, _, md in parts)
+open('public/apagar-conta.html', 'w', encoding='utf8').write(
+    f'<!doctype html>\n<html lang="pt-BR"><head><meta charset="utf-8">\n'
+    f'<meta name="viewport" content="width=device-width,initial-scale=1"><title>Apagar conta do Numeri</title>\n'
+    f'<style>{CSS}</style></head>\n<body><h1>Numeri: apagar conta · borrar cuenta · delete account</h1>'
+    f'<p class="d">{ddate} · {nav}</p>{body}'
+    '<p><a href="./">Política de privacidade</a> · <a href="es.html">Política de privacidad</a> · <a href="en.html">Privacy policy</a></p></body></html>')
